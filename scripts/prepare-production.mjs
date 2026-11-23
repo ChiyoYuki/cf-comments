@@ -123,9 +123,10 @@ async function cloudflare(path) {
   return data.result;
 }
 
-const [settings, domains] = await Promise.all([
+const [settings, domains, service] = await Promise.all([
   cloudflare(`/workers/scripts/${worker}/settings`),
   cloudflare(`/workers/domains?${new URLSearchParams({ service: worker })}`),
+  cloudflare(`/workers/services/${worker}`),
 ]);
 const database = settings?.bindings?.find(({ name }) => name === "DB");
 if (
@@ -142,6 +143,11 @@ if (
 ) {
   throw new Error(
     "Configured domain must match the existing Worker's sole custom domain.",
+  );
+}
+if (service?.default_environment?.script?.last_deployed_from === "dash") {
+  throw new Error(
+    "The live Worker was last edited in the Cloudflare Dashboard (last_deployed_from=dash), which blocks non-interactive cf@0.15.0 deploys. Edit GitHub production variables instead of the Dashboard. To recover, run `pnpm run build && cf deploy --prebuilt` once locally and confirm overriding remote settings, then re-run this workflow.",
   );
 }
 console.log("Validated the existing Worker, production D1, and custom domain.");

@@ -37,3 +37,7 @@ Use exact HTTPS origins (e.g. `https://blog.example.com`) or wildcard subdomain 
 4. After the first checks pass, set `CF_DEPLOY_ENABLED=true` as a **repository-level** Actions variable, then dispatch **Check and deploy comments** from `main`. Future pushes to `main` deploy automatically. Set the variable to `false` to pause deployment without pausing CI.
 
 The workflow does not run D1 migrations, backfills, or data imports. Apply schema changes explicitly before publishing any code that depends on them. Keep private configuration, secrets and comment exports out of Git history.
+
+### Avoiding Dashboard drift
+
+Once GitHub Actions deployment is enabled, **do not edit Worker variables or bindings directly in the Cloudflare Dashboard**—always update the GitHub `production` environment variables and re-run **Check and deploy comments**. Editing in the Dashboard marks the Worker as `last_deployed_from=dash`, causing `cf@0.15.0` to abort non-interactive CI deployments. If that happens, run `pnpm run build && cf deploy --prebuilt` once locally in an interactive terminal and confirm overriding the remote configuration, then re-run the workflow.
