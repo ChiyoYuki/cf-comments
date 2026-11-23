@@ -1,5 +1,6 @@
 import { AppError } from "../shared/errors.ts";
 import { constantTimeEqual, hmacSha256Hex } from "../shared/id.ts";
+import { isOriginAllowed } from "../shared/origins.ts";
 import type { RuntimeConfig, WorkerEnv } from "./env.ts";
 
 export function buildCorsHeaders(
@@ -24,7 +25,7 @@ export function buildCorsHeaders(
     return headers;
   }
 
-  if (isSameOrigin || cfg.allowedOrigins.has(origin)) {
+  if (isSameOrigin || isOriginAllowed(origin, cfg.allowedOrigins)) {
     headers.set("Access-Control-Allow-Origin", origin);
     headers.set("Vary", "Origin");
     headers.set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");

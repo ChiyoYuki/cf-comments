@@ -37,9 +37,44 @@ const {
   CF_EMAIL_HTTP_ENDPOINT: emailEndpoint,
 } = process.env;
 
+const WILDCARD_HTTPS_ORIGIN_RE =
+  /^https:\/\/\*\.((?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)(?::(\d+))?$/i;
+
 function isHttpsOrigin(value) {
   const url = URL.parse(value);
   return url?.protocol === "https:" && url.origin === value;
+}
+
+function parseWildcardHttpsOrigin(value) {
+  const match = value.match(WILDCARD_HTTPS_ORIGIN_RE);
+  if (!match) return null;
+  const baseDomain = match[1].toLowerCase();
+  const rawPort = match[2];
+  const normalized = URL.parse(
+    `https://x.${baseDomain}${rawPort ? `:${rawPort}` : ""}`,
+  );
+  if (normalized?.protocol !== "https:") return null;
+  return { baseDomain, port: normalized.port };
+}
+
+function isHttpsOriginPattern(value) {
+  return isHttpsOrigin(value) || parseWildcardHttpsOrigin(value) !== null;
+}
+
+function isOriginAllowed(origin, patterns) {
+  if (patterns.includes(origin)) return true;
+  const parsed = URL.parse(origin);
+  if (parsed?.protocol !== "https:" || parsed.origin !== origin) {
+    return false;
+  }
+  return patterns.some((pattern) => {
+    const wildcard = parseWildcardHttpsOrigin(pattern);
+    if (!wildcard || parsed.port !== wildcard.port) return false;
+    const suffix = `.${wildcard.baseDomain}`;
+    return (
+      parsed.hostname.length > suffix.length && parsed.hostname.endsWith(suffix)
+    );
+  });
 }
 
 const allowedOrigins = origins.split(",").map((origin) => origin.trim());
@@ -48,8 +83,9 @@ if (
   !/^[a-z0-9][a-z0-9-]*$/.test(worker) ||
   !/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(domain) ||
   !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(databaseId) ||
-  !allowedOrigins.every(isHttpsOrigin) ||
-  !allowedOrigins.includes(site) ||
+  !isHttpsOrigin(site) ||
+  !allowedOrigins.every(isHttpsOriginPattern) ||
+  !isOriginAllowed(site, allowedOrigins) ||
   !["pre", "post"].includes(moderation) ||
   !/^\d+$/.test(maxLength) ||
   Number(maxLength) < 100 ||

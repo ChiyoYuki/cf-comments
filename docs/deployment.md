@@ -32,7 +32,7 @@ Pull requests to `main` run lint, type checks, tests, and a build. Pushes to `ma
 | Optional integrations | `CF_MISSKEY_INSTANCE_URL`, `CF_TURNSTILE_SITE_KEY` |
 | Email | `CF_ADMIN_EMAIL_PROVIDER`, `CF_REPLY_EMAIL_PROVIDER`; set `CF_EMAIL_FROM` for enabled providers, `CF_ADMIN_NOTIFY_EMAIL` for Email Routing, and `CF_EMAIL_HTTP_ENDPOINT` for an HTTP provider |
 
-Use exact HTTPS origins without trailing slashes; separate multiple entries in `CF_ALLOWED_ORIGINS` with commas. Keep the blog origin in that list. Set the email providers to `none` explicitly when disabled. The workflow verifies the live D1 and custom domain bindings before building with production values.
+Use exact HTTPS origins (e.g. `https://blog.example.com`) or wildcard subdomain origins (e.g. `https://*.example.com`) without trailing slashes; separate multiple entries in `CF_ALLOWED_ORIGINS` with commas. Ensure `CF_SITE_URL` is matched by that list. Set the email providers to `none` explicitly when disabled. The workflow verifies the live D1 and custom domain bindings before building with production values.
 
 4. After the first checks pass, set `CF_DEPLOY_ENABLED=true` as a **repository-level** Actions variable, then dispatch **Check and deploy comments** from `main`. Future pushes to `main` deploy automatically. Set the variable to `false` to pause deployment without pausing CI.
 

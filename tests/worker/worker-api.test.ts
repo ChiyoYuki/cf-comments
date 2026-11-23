@@ -84,6 +84,74 @@ describe("Worker API End-to-End Integration", () => {
     );
   });
 
+  it("supports wildcard subdomain patterns in ALLOWED_ORIGINS while keeping admin same-origin", async () => {
+    const { env } = createTestEnv({
+      ALLOWED_ORIGINS: "https://*.example.com",
+    });
+    const { ctx } = createMockExecutionContext();
+
+    for (const allowedOrigin of [
+      "https://blog.example.com",
+      "https://a.b.example.com",
+    ]) {
+      const res = await worker.fetch(
+        new Request("https://comments.example.com/v1/config", {
+          headers: { Origin: allowedOrigin },
+        }),
+        env,
+        ctx,
+      );
+      assert.equal(res.status, 200);
+      assert.equal(
+        res.headers.get("Access-Control-Allow-Origin"),
+        allowedOrigin,
+      );
+      assert.equal(res.headers.get("Vary"), "Origin");
+    }
+
+    for (const deniedOrigin of [
+      "https://example.com",
+      "http://blog.example.com",
+      "https://evil-example.com",
+      "https://example.com.evil.test",
+      "https://blog.example.com:8443",
+    ]) {
+      const res = await worker.fetch(
+        new Request("https://comments.example.com/v1/config", {
+          headers: { Origin: deniedOrigin },
+        }),
+        env,
+        ctx,
+      );
+      assert.equal(res.headers.get("Access-Control-Allow-Origin"), null);
+    }
+
+    const adminRes = await worker.fetch(
+      new Request("https://comments.example.com/v1/admin/comments", {
+        headers: {
+          Origin: "https://blog.example.com",
+          Authorization: "Bearer test-admin-secret-token",
+        },
+      }),
+      env,
+      ctx,
+    );
+    assert.equal(adminRes.status, 403);
+    assert.equal(adminRes.headers.get("Access-Control-Allow-Origin"), null);
+
+    const { env: tldWildcardEnv } = createTestEnv({
+      ALLOWED_ORIGINS: "https://*.com",
+    });
+    const tldRes = await worker.fetch(
+      new Request("https://comments.example.com/v1/config", {
+        headers: { Origin: "https://blog.example.com" },
+      }),
+      tldWildcardEnv,
+      ctx,
+    );
+    assert.equal(tldRes.headers.get("Access-Control-Allow-Origin"), null);
+  });
+
   it("supports explicit syntax selection in /v1/preview and /v1/comments", async () => {
     const { env } = createTestEnv({ MODERATION_MODE: "post" });
     const { ctx } = createMockExecutionContext();

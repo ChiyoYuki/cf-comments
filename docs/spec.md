@@ -105,7 +105,7 @@
 - **Anonymous support**: `author_name`, `author_email`, `author_url` are all optional. Empty `author_name` is stored/returned as `null`.
 - **Avatars**: The widget uses a local monogram colored by `avatar_hue` (`0..359`) unless an image loads successfully. If Gravatar is enabled, public non-placeholder comments with an avatar hash include an `avatar_url` with the SHA-256 of the normalized email. The URL is public; the API does not return the raw email or a separate hash field.
 - **Anti-spam controls**: `32 KiB` body limit, honeypot (`SPAM_DETECTED`), Cloudflare Workers Rate Limiting bindings keyed by ephemeral HMAC of `CF-Connecting-IP` (raw IP never persisted), optional Turnstile server-side verification.
-- **CORS & Admin Auth**: Exact `ALLOWED_ORIGINS` whitelist on public `/v1/*`; `/admin/` same-origin; `/v1/admin/*` requires `Authorization: Bearer <ADMIN_TOKEN>` kept strictly in JS memory. `is_admin: true` is server-granted only.
+- **CORS & Admin Auth**: `ALLOWED_ORIGINS` whitelist (exact origins or wildcard subdomain patterns such as `https://*.example.com`) on public `/v1/*`; `/admin/` same-origin; `/v1/admin/*` requires `Authorization: Bearer <ADMIN_TOKEN>` kept strictly in JS memory. `is_admin: true` is server-granted only.
 
 ---
 
@@ -142,7 +142,7 @@
 | Category | Variable / Binding | Purpose | Exposed to Frontend? |
 | :--- | :--- | :--- | :--- |
 | Public var | `SITE_URL` | Canonical site origin | Yes (`/v1/config`) |
-| Public var | `ALLOWED_ORIGINS` | Comma-separated exact CORS origins | No |
+| Public var | `ALLOWED_ORIGINS` | Comma-separated CORS origins or wildcard subdomain patterns (e.g. `https://*.example.com`) | No |
 | Public var | `MODERATION_MODE` | `pre` (default) \| `post` | Yes (`/v1/config`) |
 | Public var | `MAX_CONTENT_LENGTH` | Max comment length (default `3000`) | Yes (`/v1/config`) |
 | Public var | `GRAVATAR_ENABLED` | Enable direct Gravatar avatars (default `false`) | Yes (`gravatar_enabled`) |
