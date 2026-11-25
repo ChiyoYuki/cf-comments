@@ -47,3 +47,7 @@ pnpm run build
 - [备份与 Waline 迁移](docs/migration.md)
 - [运行规范与配置](docs/spec.md) · [OpenAPI 3.1](docs/openapi.yaml) · [导出 JSON Schema](schemas/export.schema.json)
 - [维护交接提示](docs/agent-handoff.md)
+
+## 预览组件
+
+运行 `pnpm run build:static && pnpm run preview:widget`，即可在 `http://localhost:4173/` 查看组件：使用内存中的模拟接口，并可切换主题、色相、宽度与语言。组件遵循 Material 3 Expressive；除 `--cc-accent`、`--cc-page`、`--cc-card`、`--cc-surface` 外，宿主还可设置 `--cc-font`。

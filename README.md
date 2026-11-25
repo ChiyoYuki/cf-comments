@@ -47,3 +47,7 @@ pnpm run build
 - [Backups and Waline migration](docs/migration.md)
 - [Runtime behavior and configuration](docs/spec.md) · [OpenAPI 3.1](docs/openapi.yaml) · [Export JSON Schema](schemas/export.schema.json)
 - [Maintainer handoff (中文)](docs/agent-handoff.md)
+
+## Previewing the widget
+
+`pnpm run build:static && pnpm run preview:widget` serves the built widget at `http://localhost:4173/` with a synthetic in-memory API and controls for theme, hue, width and locale. The widget follows Material 3 Expressive; extra host tokens include `--cc-font` alongside `--cc-accent`, `--cc-page`, `--cc-card` and `--cc-surface`.
