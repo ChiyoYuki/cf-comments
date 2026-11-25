@@ -5,6 +5,11 @@ import { ApiError, createApi, httpUrl } from "../../src/client/api.ts";
 import { avatarInitial, commentAvatarUrl } from "../../src/client/avatar.ts";
 import { formatCommentTime, formatTime } from "../../src/client/content.ts";
 import { createEmojiResolver } from "../../src/client/emoji.ts";
+import {
+  loadIdentity,
+  parseIdentity,
+  saveIdentity,
+} from "../../src/client/identity.ts";
 import { renderCommentContent as renderPreview } from "../../src/client/preview.ts";
 import {
   arrangeReplies,
@@ -222,4 +227,33 @@ test("Misskey lookup preserves hyphens and plus signs in emoji names", async () 
   assert.equal(await resolve("blob+cat"), "https://cdn.example.test/blob.webp");
   assert.equal(await resolve("a".repeat(129)), null);
   assert.deepEqual(names, ["blob-cat", "blob+cat"]);
+});
+
+test("remembered commenter identity is sanitized, bounded and removable", () => {
+  const data = new Map<string, string>();
+  const storage = {
+    getItem: (key: string) => data.get(key) ?? null,
+    setItem: (key: string, value: string) => void data.set(key, value),
+    removeItem: (key: string) => void data.delete(key),
+  } as Storage;
+  assert.equal(loadIdentity(storage), null);
+  saveIdentity(
+    { name: "  晴空 ", email: "a@example.test", url: "https://example.test/" },
+    storage,
+  );
+  assert.deepEqual(loadIdentity(storage), {
+    name: "晴空",
+    email: "a@example.test",
+    url: "https://example.test/",
+  });
+  assert.equal(parseIdentity("not json"), null);
+  assert.equal(parseIdentity('{"name":42}'), null);
+  assert.equal(parseIdentity("x".repeat(5000)), null);
+  assert.equal(
+    parseIdentity('{"name":"' + "n".repeat(500) + '"}')?.name.length,
+    80,
+  );
+  saveIdentity({ name: "", email: "", url: "" }, storage);
+  assert.equal(loadIdentity(storage), null);
+  assert.equal(data.size, 0);
 });

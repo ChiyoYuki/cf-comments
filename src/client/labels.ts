@@ -45,6 +45,14 @@ const english = {
   verify: "Complete the verification before posting.",
   verifyError: "Verification did not load. Try again.",
   staleParent: "This comment is no longer available for replies.",
+  placeholder: "Share your thoughts…",
+  emptyTitle: "No comments yet",
+  emptyHint: "Start the conversation with the first comment.",
+  identity: "Commenting as {name}",
+  identityAnonymous: "Commenting anonymously",
+  remember: "Remember my details on this device",
+  shortcut: "Ctrl + Enter to post",
+  dismiss: "Dismiss",
 };
 
 const chinese: typeof english = {
@@ -93,6 +101,14 @@ const chinese: typeof english = {
   verify: "请先完成验证。",
   verifyError: "未能加载验证，请重试。",
   staleParent: "这条评论已不能回复。",
+  placeholder: "说点什么吧…",
+  emptyTitle: "还没有评论",
+  emptyHint: "来写下第一条评论，开启讨论吧。",
+  identity: "以 {name} 的身份评论",
+  identityAnonymous: "以匿名身份评论",
+  remember: "在此设备上记住我的信息",
+  shortcut: "Ctrl + Enter 发送",
+  dismiss: "关闭",
 };
 
 export function labelsFor(locale: string): typeof english {
