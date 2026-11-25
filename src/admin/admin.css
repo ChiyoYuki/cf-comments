@@ -33,6 +33,22 @@ body {
   font-size: 0.75rem;
   letter-spacing: 0.12em;
   font-weight: 700;
+  text-transform: uppercase;
+}
+.admin-heading h1::after {
+  content: "";
+  display: block;
+  inline-size: 3rem;
+  block-size: 0.375rem;
+  margin-block-start: 0.5rem;
+  border-radius: var(--md-sys-shape-corner-full);
+  background: var(--md-sys-color-primary);
+}
+.admin-list > .cc-surface {
+  transition: background-color var(--cc-effects);
+}
+.admin-list > .cc-surface:hover {
+  background: var(--md-sys-color-surface-container);
 }
 .admin-between {
   justify-content: space-between;
@@ -52,9 +68,9 @@ body {
   overflow-wrap: anywhere;
 }
 .admin-section > .cc-md {
-  background: var(--md-sys-color-surface);
-  border-radius: 0.75rem;
-  padding: 0.75rem;
+  background: var(--md-sys-color-surface-container-lowest);
+  border-radius: var(--md-sys-shape-corner-large);
+  padding: 0.75rem 1rem;
 }
 .admin-section pre {
   margin: 0;

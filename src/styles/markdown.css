@@ -16,19 +16,30 @@
 }
 .cc-md blockquote {
   margin-inline: 0;
-  padding-inline-start: 0.8rem;
-  border-inline-start: 3px solid var(--md-sys-color-outline-variant);
+  padding: 0.375em 0.875em;
+  border-inline-start: 4px solid
+    color-mix(in srgb, var(--md-sys-color-primary) 55%, transparent);
+  border-radius: 0.25em var(--md-sys-shape-corner-medium, 0.75rem)
+    var(--md-sys-shape-corner-medium, 0.75rem) 0.25em;
+  background: color-mix(in srgb, var(--md-sys-color-primary) 6%, transparent);
+  color: var(--md-sys-color-on-surface-variant);
 }
 .cc-md :where(code, pre) {
   border-radius: 0.4em;
-  background: var(--md-sys-color-surface-container);
-  font-family: ui-monospace, monospace;
+  background: var(
+    --md-sys-color-surface-container-high,
+    var(--md-sys-color-surface-container)
+  );
+  font-family:
+    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.9em;
 }
 .cc-md code {
   padding: 0.1em 0.25em;
 }
 .cc-md pre {
-  padding: 0.65em;
+  padding: 0.75em 1em;
+  border-radius: var(--md-sys-shape-corner-medium, 0.75rem);
   max-inline-size: 100%;
   overflow: auto;
   overflow-wrap: normal;
@@ -54,7 +65,7 @@
   max-inline-size: 100%;
   max-block-size: 32rem;
   object-fit: contain;
-  border-radius: 0.75rem;
+  border-radius: var(--md-sys-shape-corner-large, 1rem);
 }
 .cc-emoji-image {
   inline-size: auto;
