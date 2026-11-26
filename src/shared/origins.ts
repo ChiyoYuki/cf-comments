@@ -11,63 +11,48 @@ export function parseWildcardOriginPattern(
   pattern: string,
 ): WildcardOriginPattern | null {
   const match = pattern.match(WILDCARD_ORIGIN_RE);
-  if (!match) {
-    return null;
-  }
+  if (!match) return null;
 
   const protocol = match[1]?.toLowerCase() as "http:" | "https:";
-  const baseDomain = match[2]?.toLowerCase();
+  const baseDomain = (match[2] ?? "").toLowerCase();
   const rawPort = match[3];
-  if (!baseDomain) {
-    return null;
-  }
+  const normalized = URL.parse(
+    `${protocol}//x.${baseDomain}${rawPort ? `:${rawPort}` : ""}`,
+  );
+  if (!normalized) return null;
 
-  try {
-    const normalized = new URL(
-      `${protocol}//x.${baseDomain}${rawPort ? `:${rawPort}` : ""}`,
-    );
-    return {
-      protocol,
-      baseDomain,
-      port: normalized.port,
-    };
-  } catch {
-    return null;
-  }
+  return {
+    protocol,
+    baseDomain,
+    port: normalized.port,
+  };
 }
 
 export function isOriginAllowed(
   origin: string,
   allowedOrigins: Iterable<string>,
 ): boolean {
-  const patterns = Array.isArray(allowedOrigins)
-    ? allowedOrigins
-    : Array.from(allowedOrigins);
+  let parsed: URL | null | undefined;
 
-  if (patterns.includes(origin)) {
-    return true;
-  }
+  for (const pattern of allowedOrigins) {
+    if (pattern === origin) {
+      return true;
+    }
 
-  let parsed: URL;
-  try {
-    parsed = new URL(origin);
-  } catch {
-    return false;
-  }
-
-  if (parsed.origin !== origin) {
-    return false;
-  }
-
-  for (const pattern of patterns) {
     const wildcard = parseWildcardOriginPattern(pattern);
     if (!wildcard) continue;
-    if (parsed.protocol !== wildcard.protocol) continue;
-    if (parsed.port !== wildcard.port) continue;
-    const suffix = `.${wildcard.baseDomain}`;
+
+    if (parsed === undefined) {
+      const url = URL.parse(origin);
+      parsed = url && url.origin === origin ? url : null;
+    }
+    if (!parsed) continue;
+
     if (
-      parsed.hostname.length > suffix.length &&
-      parsed.hostname.endsWith(suffix)
+      parsed.protocol === wildcard.protocol &&
+      parsed.port === wildcard.port &&
+      parsed.hostname.endsWith(`.${wildcard.baseDomain}`) &&
+      parsed.hostname.length > wildcard.baseDomain.length + 1
     ) {
       return true;
     }

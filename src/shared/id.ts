@@ -1,4 +1,26 @@
 const CROCKFORD = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+const encoder = new TextEncoder();
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  for (const b of bytes) {
+    binary += String.fromCharCode(b);
+  }
+  return btoa(binary);
+}
+
+export function bytesToBase64Url(bytes: Uint8Array): string {
+  return bytesToBase64(bytes)
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+}
+
+function toHex(buffer: ArrayBuffer): string {
+  return [...new Uint8Array(buffer)]
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
 
 /**
  * Generate a monotonically sortable ULID (26 chars, Crockford Base32).
@@ -8,7 +30,7 @@ export function generateId(nowMs = Date.now()): string {
   let time = nowMs;
   const timeChars = new Array<string>(10);
   for (let i = 9; i >= 0; i--) {
-    timeChars[i] = CROCKFORD[time % 32] ?? "0";
+    timeChars[i] = CROCKFORD.charAt(time % 32);
     time = Math.floor(time / 32);
   }
 
@@ -21,7 +43,7 @@ export function generateId(nowMs = Date.now()): string {
 
   const randChars = new Array<string>(16);
   for (let i = 15; i >= 0; i--) {
-    randChars[i] = CROCKFORD[Number(randBits & 31n)] ?? "0";
+    randChars[i] = CROCKFORD.charAt(Number(randBits & 31n));
     randBits >>= 5n;
   }
 
@@ -34,14 +56,7 @@ export function generateId(nowMs = Date.now()): string {
 export function generateRandomToken(): string {
   const bytes = new Uint8Array(32);
   crypto.getRandomValues(bytes);
-  let binary = "";
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
-  }
-  return btoa(binary)
-    .replace(/\+/g, "-")
-    .replace(/\//g, "_")
-    .replace(/=+$/, "");
+  return bytesToBase64Url(bytes);
 }
 
 /**
@@ -50,9 +65,7 @@ export function generateRandomToken(): string {
  */
 export function computeAvatarHue(authorName: string | null): number {
   if (!authorName) {
-    const buf = new Uint16Array(1);
-    crypto.getRandomValues(buf);
-    return (buf[0] ?? 220) % 360;
+    return Math.floor(Math.random() * 360);
   }
   let hash = 2166136261;
   for (let i = 0; i < authorName.length; i++) {
@@ -65,11 +78,7 @@ export function computeAvatarHue(authorName: string | null): number {
 export const AVATAR_HASH_RE = /^[0-9a-f]{64}$/;
 
 export async function sha256Hex(message: string): Promise<string> {
-  const enc = new TextEncoder();
-  const digest = await crypto.subtle.digest("SHA-256", enc.encode(message));
-  return [...new Uint8Array(digest)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return toHex(await crypto.subtle.digest("SHA-256", encoder.encode(message)));
 }
 
 export function buildGravatarUrl(
@@ -85,24 +94,19 @@ export async function hmacSha256Hex(
   secret: string,
   message: string,
 ): Promise<string> {
-  const enc = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
-    enc.encode(secret),
+    encoder.encode(secret),
     { name: "HMAC", hash: "SHA-256" },
     false,
     ["sign"],
   );
-  const sig = await crypto.subtle.sign("HMAC", key, enc.encode(message));
-  return [...new Uint8Array(sig)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return toHex(await crypto.subtle.sign("HMAC", key, encoder.encode(message)));
 }
 
 export function constantTimeEqual(a: string, b: string): boolean {
-  const enc = new TextEncoder();
-  const ab = enc.encode(a);
-  const bb = enc.encode(b);
+  const ab = encoder.encode(a);
+  const bb = encoder.encode(b);
   if (ab.byteLength !== bb.byteLength) {
     return false;
   }

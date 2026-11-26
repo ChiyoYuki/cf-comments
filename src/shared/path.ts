@@ -1,7 +1,7 @@
 import { AppError } from "./errors.ts";
 
 const MAX_PATH_BYTES = 512;
-const CANONICAL_PATH_RE = /^\/(?:[^/?#]+\/)*$/;
+const encoder = new TextEncoder();
 
 /**
  * Normalize and validate an explicit site-relative thread path.
@@ -13,10 +13,6 @@ const CANONICAL_PATH_RE = /^\/(?:[^/?#]+\/)*$/;
  * - Enforces trailing '/' ('/' stays '/', '/about' -> '/about/')
  */
 export function normalizePath(raw: string): string {
-  if (typeof raw !== "string") {
-    throw new AppError(400, "INVALID_PATH", "Path must be a string.");
-  }
-
   const trimmed = raw.trim();
   if (!trimmed.startsWith("/")) {
     throw new AppError(400, "INVALID_PATH", "Path must start with '/'.");
@@ -51,7 +47,7 @@ export function normalizePath(raw: string): string {
 
   const normalized = trimmed.endsWith("/") ? trimmed : `${trimmed}/`;
 
-  if (new TextEncoder().encode(normalized).byteLength > MAX_PATH_BYTES) {
+  if (encoder.encode(normalized).byteLength > MAX_PATH_BYTES) {
     throw new AppError(
       400,
       "INVALID_PATH",
@@ -59,8 +55,7 @@ export function normalizePath(raw: string): string {
     );
   }
 
-  const segments = normalized.split("/").filter((s) => s.length > 0);
-  for (const seg of segments) {
+  for (const seg of normalized.split("/")) {
     if (seg === "." || seg === "..") {
       throw new AppError(
         400,
@@ -68,10 +63,6 @@ export function normalizePath(raw: string): string {
         "Path must not contain relative traversal segments.",
       );
     }
-  }
-
-  if (!CANONICAL_PATH_RE.test(normalized)) {
-    throw new AppError(400, "INVALID_PATH", "Path format is invalid.");
   }
 
   return normalized;

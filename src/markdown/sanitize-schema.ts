@@ -185,14 +185,9 @@ export const rehypeHardenNodes: Plugin<[], Root> = () => {
   return (tree: Root) => {
     const nextChildren: ElementContent[] = [];
     for (const child of tree.children) {
-      if (
-        child.type === "element" ||
-        child.type === "text" ||
-        child.type === "comment"
-      ) {
-        const hardened = hardenNode(child as ElementContent);
-        if (hardened) nextChildren.push(hardened);
-      }
+      if (child.type === "doctype") continue;
+      const hardened = hardenNode(child);
+      if (hardened) nextChildren.push(hardened);
     }
     tree.children = nextChildren;
   };

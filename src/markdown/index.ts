@@ -1,16 +1,13 @@
 import type { CommentSyntax } from "../shared/types.ts";
-import { GfmRenderer } from "./gfm.ts";
+import { renderGfm } from "./gfm.ts";
 import {
   ALLOWED_MFM_FUNCTIONS,
   MFM_MAX_NESTING_DEPTH,
-  MfmRenderer,
   type MfmRenderOptions,
+  renderMfm,
 } from "./mfm.ts";
 
 export { ALLOWED_MFM_FUNCTIONS, MFM_MAX_NESTING_DEPTH };
-
-const gfmRenderer = new GfmRenderer();
-const mfmRenderer = new MfmRenderer();
 
 /**
  * Render comment source text using the explicitly selected syntax (`gfm` or `mfm`).
@@ -21,8 +18,5 @@ export function renderCommentContent(
   syntax: CommentSyntax = "gfm",
   options: MfmRenderOptions = {},
 ): string {
-  if (syntax === "mfm") {
-    return mfmRenderer.render(source, options);
-  }
-  return gfmRenderer.render(source);
+  return syntax === "mfm" ? renderMfm(source, options) : renderGfm(source);
 }

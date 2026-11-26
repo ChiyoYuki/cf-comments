@@ -92,21 +92,21 @@ export function renderContent(
     spoiler.classList.add("cc-spoiler");
     spoiler.dataset.revealed = "false";
     const reveal = button("", "cc-spoiler-toggle");
+    reveal.setAttribute("aria-label", options.reveal);
+    reveal.setAttribute("aria-expanded", "false");
     const content = element("span", "cc-spoiler-content");
+    content.inert = true;
     content.append(...spoiler.childNodes);
-    const setRevealed = (visible: boolean) => {
-      spoiler.dataset.revealed = String(visible);
-      content.inert = !visible;
-      reveal.setAttribute("aria-expanded", String(visible));
-      reveal.hidden = visible;
-      reveal.setAttribute(
-        "aria-label",
-        visible ? labelsFor(options.locale ?? "en").conceal : options.reveal,
-      );
-    };
-    setRevealed(false);
     spoiler.append(reveal, content);
-    reveal.addEventListener("click", () => setRevealed(content.inert));
+    reveal.addEventListener(
+      "click",
+      () => {
+        spoiler.dataset.revealed = "true";
+        content.inert = false;
+        reveal.remove();
+      },
+      { once: true },
+    );
   }
   target.replaceChildren(fragment);
   if (!options.images || !options.emoji) return;

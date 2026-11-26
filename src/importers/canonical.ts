@@ -19,86 +19,62 @@ import {
 
 const ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
 
-export function validateCanonicalExport(raw: unknown): CanonicalExport {
-  if (typeof raw !== "object" || raw === null) {
-    throw new AppError(
-      400,
-      "VALIDATION_ERROR",
-      "Export payload must be an object.",
-    );
+function validationError(message: string): never {
+  throw new AppError(400, "VALIDATION_ERROR", message);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseIsoDate(value: unknown, label: string): string {
+  if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
+    validationError(`Invalid ${label}.`);
   }
-  const obj = raw as Record<string, unknown>;
-  if (obj.format !== "cf-comments" || obj.version !== 1) {
-    throw new AppError(
-      400,
-      "VALIDATION_ERROR",
+  return new Date(value).toISOString();
+}
+
+export function validateCanonicalExport(raw: unknown): CanonicalExport {
+  if (!isRecord(raw)) {
+    validationError("Export payload must be an object.");
+  }
+  if (raw.format !== "cf-comments" || raw.version !== 1) {
+    validationError(
       "Unsupported export format or version (expected cf-comments v1).",
     );
   }
-  if (
-    typeof obj.exported_at !== "string" ||
-    Number.isNaN(Date.parse(obj.exported_at))
-  ) {
-    throw new AppError(
-      400,
-      "VALIDATION_ERROR",
-      "Invalid exported_at timestamp.",
-    );
+  const exportedAt = parseIsoDate(raw.exported_at, "exported_at timestamp");
+  if (typeof raw.include_private !== "boolean") {
+    validationError("include_private must be a boolean.");
   }
-  if (typeof obj.include_private !== "boolean") {
-    throw new AppError(
-      400,
-      "VALIDATION_ERROR",
-      "include_private must be a boolean.",
-    );
-  }
-  if (!Array.isArray(obj.comments)) {
-    throw new AppError(400, "VALIDATION_ERROR", "comments must be an array.");
+  if (!Array.isArray(raw.comments)) {
+    validationError("comments must be an array.");
   }
 
-  const includePrivate = obj.include_private;
+  const includePrivate = raw.include_private;
   const seenIds = new Set<string>();
   const validatedComments: ExportComment[] = [];
 
-  for (let i = 0; i < obj.comments.length; i++) {
-    const item = obj.comments[i];
-    if (typeof item !== "object" || item === null) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}] must be an object.`,
-      );
+  for (let i = 0; i < raw.comments.length; i++) {
+    const c = raw.comments[i];
+    if (!isRecord(c)) {
+      validationError(`comments[${i}] must be an object.`);
     }
-    const c = item as Record<string, unknown>;
 
     if (typeof c.id !== "string" || !ID_RE.test(c.id)) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].id is invalid.`,
-      );
+      validationError(`comments[${i}].id is invalid.`);
     }
     if (seenIds.has(c.id)) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `Duplicate comment id: ${c.id}.`,
-      );
+      validationError(`Duplicate comment id: ${c.id}.`);
     }
     seenIds.add(c.id);
 
     if (typeof c.path !== "string") {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].path must be a string.`,
-      );
+      validationError(`comments[${i}].path must be a string.`);
     }
     const normalizedPath = normalizePath(c.path);
     if (normalizedPath !== c.path) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
+      validationError(
         `comments[${i}].path must be canonical (${normalizedPath}).`,
       );
     }
@@ -107,49 +83,31 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
       c.parent_id !== null &&
       (typeof c.parent_id !== "string" || !ID_RE.test(c.parent_id))
     ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].parent_id is invalid.`,
-      );
+      validationError(`comments[${i}].parent_id is invalid.`);
     }
 
     if (
       typeof c.status !== "string" ||
       !VALID_COMMENT_STATUSES.has(c.status as CommentStatus)
     ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].status is invalid.`,
-      );
+      validationError(`comments[${i}].status is invalid.`);
     }
     const status = c.status as CommentStatus;
 
     let syntax: CommentSyntax = "gfm";
     if (c.syntax !== undefined) {
       if (c.syntax !== "gfm" && c.syntax !== "mfm") {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          `comments[${i}].syntax must be 'gfm' or 'mfm'.`,
-        );
+        validationError(`comments[${i}].syntax must be 'gfm' or 'mfm'.`);
       }
       syntax = c.syntax;
     }
 
     if (typeof c.is_admin !== "boolean") {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].is_admin must be boolean.`,
-      );
+      validationError(`comments[${i}].is_admin must be boolean.`);
     }
 
     if (!includePrivate && "author_email" in c) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
+      validationError(
         `comments[${i}].author_email is forbidden when include_private is false.`,
       );
     }
@@ -157,11 +115,7 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
     let authorEmail: string | null | undefined;
     if (includePrivate && c.author_email !== undefined) {
       if (c.author_email !== null && typeof c.author_email !== "string") {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          `comments[${i}].author_email is invalid.`,
-        );
+        validationError(`comments[${i}].author_email is invalid.`);
       }
       authorEmail = normalizeEmail(c.author_email);
     }
@@ -169,11 +123,7 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
     let authorName: string | null = null;
     if (c.author_name !== undefined && c.author_name !== null) {
       if (typeof c.author_name !== "string" || c.author_name.length > 80) {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          `comments[${i}].author_name is invalid.`,
-        );
+        validationError(`comments[${i}].author_name is invalid.`);
       }
       authorName = c.author_name.trim() || null;
     }
@@ -181,11 +131,7 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
     let authorUrl: string | null = null;
     if (c.author_url !== undefined && c.author_url !== null) {
       if (typeof c.author_url !== "string") {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          `comments[${i}].author_url is invalid.`,
-        );
+        validationError(`comments[${i}].author_url is invalid.`);
       }
       authorUrl = normalizeHttpUrl(c.author_url);
     }
@@ -193,64 +139,42 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
     let contentMarkdown: string | null = null;
     if (status === "deleted") {
       if (c.content_markdown !== null) {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
+        validationError(
           `comments[${i}].content_markdown must be null when status is deleted.`,
         );
       }
-      contentMarkdown = null;
     } else {
       if (
         typeof c.content_markdown !== "string" ||
         c.content_markdown.trim().length === 0 ||
         c.content_markdown.length > 10000
       ) {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
+        validationError(
           `comments[${i}].content_markdown must be a non-empty string (<=10000 chars).`,
         );
       }
       contentMarkdown = c.content_markdown;
     }
 
-    if (
-      typeof c.created_at !== "string" ||
-      Number.isNaN(Date.parse(c.created_at))
-    ) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        `comments[${i}].created_at is invalid.`,
-      );
-    }
-
+    const createdAt = parseIsoDate(c.created_at, `comments[${i}].created_at`);
     const updatedAt =
       typeof c.updated_at === "string" &&
       !Number.isNaN(Date.parse(c.updated_at))
-        ? c.updated_at
-        : c.created_at;
+        ? new Date(c.updated_at).toISOString()
+        : createdAt;
 
     let source: { system: string; external_id: string } | undefined;
     if (c.source !== undefined) {
       if (
-        typeof c.source !== "object" ||
-        c.source === null ||
-        typeof (c.source as Record<string, unknown>).system !== "string" ||
-        typeof (c.source as Record<string, unknown>).external_id !== "string"
+        !isRecord(c.source) ||
+        typeof c.source.system !== "string" ||
+        typeof c.source.external_id !== "string"
       ) {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          `comments[${i}].source is invalid.`,
-        );
+        validationError(`comments[${i}].source is invalid.`);
       }
       source = {
-        system: ((c.source as Record<string, unknown>).system as string).trim(),
-        external_id: (
-          (c.source as Record<string, unknown>).external_id as string
-        ).trim(),
+        system: c.source.system.trim(),
+        external_id: c.source.external_id.trim(),
       };
     }
 
@@ -267,41 +191,28 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
         : {}),
       is_admin: c.is_admin,
       content_markdown: contentMarkdown,
-      created_at: new Date(c.created_at).toISOString(),
-      updated_at: new Date(updatedAt).toISOString(),
+      created_at: createdAt,
+      updated_at: updatedAt,
       ...(source ? { source } : {}),
     });
   }
 
   const pathAliases: ExportPathAlias[] = [];
-  if (obj.path_aliases !== undefined) {
-    if (!Array.isArray(obj.path_aliases)) {
-      throw new AppError(
-        400,
-        "VALIDATION_ERROR",
-        "path_aliases must be an array.",
-      );
+  if (raw.path_aliases !== undefined) {
+    if (!Array.isArray(raw.path_aliases)) {
+      validationError("path_aliases must be an array.");
     }
-    for (const alias of obj.path_aliases) {
+    for (const alias of raw.path_aliases) {
       if (
-        typeof alias !== "object" ||
-        alias === null ||
-        typeof (alias as Record<string, unknown>).alias_path !== "string" ||
-        typeof (alias as Record<string, unknown>).canonical_path !== "string"
+        !isRecord(alias) ||
+        typeof alias.alias_path !== "string" ||
+        typeof alias.canonical_path !== "string"
       ) {
-        throw new AppError(
-          400,
-          "VALIDATION_ERROR",
-          "Invalid path_alias entry.",
-        );
+        validationError("Invalid path_alias entry.");
       }
       pathAliases.push({
-        alias_path: normalizePath(
-          (alias as Record<string, unknown>).alias_path as string,
-        ),
-        canonical_path: normalizePath(
-          (alias as Record<string, unknown>).canonical_path as string,
-        ),
+        alias_path: normalizePath(alias.alias_path),
+        canonical_path: normalizePath(alias.canonical_path),
       });
     }
   }
@@ -309,8 +220,8 @@ export function validateCanonicalExport(raw: unknown): CanonicalExport {
   return {
     format: "cf-comments",
     version: 1,
-    exported_at: new Date(obj.exported_at).toISOString(),
-    ...(typeof obj.site === "string" ? { site: obj.site } : {}),
+    exported_at: exportedAt,
+    ...(typeof raw.site === "string" ? { site: raw.site } : {}),
     include_private: includePrivate,
     ...(pathAliases.length > 0 ? { path_aliases: pathAliases } : {}),
     comments: validatedComments,
@@ -377,7 +288,6 @@ export async function importCanonicalToDb(
   options: { dryRun: boolean; misskeyInstanceUrl?: string | null },
 ): Promise<ImportReport> {
   const payload = validateCanonicalExport(rawPayload);
-  const warnings: string[] = [];
   const errors: string[] = [];
 
   // Load existing IDs and import provenance keys for idempotency
@@ -423,54 +333,53 @@ export async function importCanonicalToDb(
       return false;
     }
     visiting.add(comment.id);
+    try {
+      if (comment.parent_id === null) {
+        resolvedRootId.set(comment.id, null);
+      } else {
+        const parentIncoming = incomingById.get(comment.parent_id);
+        const parentExisting = existingById.get(comment.parent_id);
+        if (!parentIncoming && !parentExisting) {
+          errors.push(
+            `Orphan comment ${comment.id}: parent_id ${comment.parent_id} not found.`,
+          );
+          return false;
+        }
 
-    if (comment.parent_id === null) {
-      resolvedRootId.set(comment.id, null);
-    } else {
-      const parentIncoming = incomingById.get(comment.parent_id);
-      const parentExisting = existingById.get(comment.parent_id);
-      if (!parentIncoming && !parentExisting) {
-        errors.push(
-          `Orphan comment ${comment.id}: parent_id ${comment.parent_id} not found.`,
-        );
-        visiting.delete(comment.id);
-        return false;
+        if (parentIncoming) {
+          if (parentIncoming.path !== comment.path) {
+            errors.push(
+              `Cross-path reply ${comment.id}: path ${comment.path} != parent path ${parentIncoming.path}.`,
+            );
+            return false;
+          }
+          if (!visit(parentIncoming)) {
+            return false;
+          }
+          resolvedRootId.set(
+            comment.id,
+            resolvedRootId.get(parentIncoming.id) ?? parentIncoming.id,
+          );
+        } else if (parentExisting) {
+          if (parentExisting.path !== comment.path) {
+            errors.push(
+              `Cross-path reply ${comment.id}: path ${comment.path} != existing parent path ${parentExisting.path}.`,
+            );
+            return false;
+          }
+          resolvedRootId.set(
+            comment.id,
+            parentExisting.root_id ?? comment.parent_id,
+          );
+        }
       }
 
-      if (parentIncoming) {
-        if (parentIncoming.path !== comment.path) {
-          errors.push(
-            `Cross-path reply ${comment.id}: path ${comment.path} != parent path ${parentIncoming.path}.`,
-          );
-          visiting.delete(comment.id);
-          return false;
-        }
-        if (!visit(parentIncoming)) {
-          visiting.delete(comment.id);
-          return false;
-        }
-        const parentRoot =
-          resolvedRootId.get(parentIncoming.id) ?? parentIncoming.id;
-        resolvedRootId.set(comment.id, parentRoot);
-      } else if (parentExisting) {
-        if (parentExisting.path !== comment.path) {
-          errors.push(
-            `Cross-path reply ${comment.id}: path ${comment.path} != existing parent path ${parentExisting.path}.`,
-          );
-          visiting.delete(comment.id);
-          return false;
-        }
-        resolvedRootId.set(
-          comment.id,
-          parentExisting.root_id ?? comment.parent_id,
-        );
-      }
+      visited.add(comment.id);
+      ordered.push(comment);
+      return true;
+    } finally {
+      visiting.delete(comment.id);
     }
-
-    visiting.delete(comment.id);
-    visited.add(comment.id);
-    ordered.push(comment);
-    return true;
   }
 
   for (const c of payload.comments) {
@@ -483,7 +392,7 @@ export async function importCanonicalToDb(
       total: payload.comments.length,
       inserted: 0,
       skipped_existing: 0,
-      warnings,
+      warnings: [],
       errors,
     };
   }
@@ -576,7 +485,7 @@ export async function importCanonicalToDb(
     total: payload.comments.length,
     inserted,
     skipped_existing: skippedExisting,
-    warnings,
+    warnings: [],
     errors,
   };
 }

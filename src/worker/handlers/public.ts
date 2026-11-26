@@ -7,6 +7,7 @@ import {
 import { decodeCursor } from "../../shared/cursor.ts";
 import { AppError, jsonResponse } from "../../shared/errors.ts";
 import {
+  buildGravatarUrl,
   computeAvatarHue,
   generateId,
   generateRandomToken,
@@ -35,7 +36,6 @@ import {
   buildCommentThreadPage,
   buildReplyPage,
   buildVisibilityIndex,
-  toPublicComment,
 } from "../tree.ts";
 
 export async function resolveCanonicalPath(
@@ -154,7 +154,7 @@ export function handleGetConfig(cfg: RuntimeConfig): Response {
   });
 }
 
-function parseIntParam(
+export function parseIntParam(
   raw: string | null,
   fallback: number,
   min: number,
@@ -263,10 +263,6 @@ export async function handleListReplies(
     .bind(rootId, rootId)
     .all<CommentRow>();
 
-  if (threadRows.length === 0) {
-    throw new AppError(404, "COMMENT_NOT_FOUND", "Comment thread not found.");
-  }
-
   const page = buildReplyPage({
     rootId,
     threadRows,
@@ -319,10 +315,6 @@ export async function handleCreateComment(
 ): Promise<Response> {
   await enforceRateLimit(request, env, cfg, "submit");
   const body = await readJsonBody<CreateCommentRequest>(request);
-
-  if (typeof body !== "object" || body === null) {
-    throw new AppError(400, "INVALID_INPUT", "Invalid request payload.");
-  }
 
   // Honeypot anti-spam trap
   if (typeof body.honeypot === "string" && body.honeypot.trim().length > 0) {
@@ -574,36 +566,27 @@ export async function handleCreateComment(
     ctx.waitUntil(drainEmailOutbox(env).catch(() => undefined));
   }
 
-  let publicComment = null;
-  if (status === "approved") {
-    const createdRow: CommentRow = {
-      id,
-      path: canonicalPath,
-      parent_id: parentId,
-      root_id: rootId,
-      status: "approved",
-      author_name: authorName,
-      author_email: authorEmail,
-      author_url: authorUrl,
-      avatar_hue: avatarHue,
-      avatar_hash: avatarHash,
-      is_admin: 0,
-      notify_on_reply: notifyOnReply ? 1 : 0,
-      syntax,
-      content_markdown: contentMarkdown,
-      content_html: contentHtml,
-      import_source: null,
-      import_external_id: null,
-      created_at: now,
-      updated_at: now,
-    };
-    const vis = buildVisibilityIndex(
-      parentRow ? [parentRow, createdRow] : [createdRow],
-    );
-    publicComment = toPublicComment(createdRow, vis, {
-      gravatarEnabled: cfg.gravatarEnabled,
-    });
-  }
+  const publicComment =
+    status === "approved"
+      ? {
+          id,
+          path: canonicalPath,
+          parent_id: parentId,
+          root_id: rootId,
+          is_placeholder: false,
+          placeholder_reason: null,
+          syntax,
+          author_name: authorName,
+          author_url: authorUrl,
+          avatar_hue: avatarHue,
+          avatar_url: cfg.gravatarEnabled ? buildGravatarUrl(avatarHash) : null,
+          is_admin: false,
+          content_html: contentHtml,
+          reply_to_author: parentRow?.author_name ?? null,
+          created_at: now,
+          updated_at: now,
+        }
+      : null;
 
   const responseBody: CreateCommentResponse = {
     id,

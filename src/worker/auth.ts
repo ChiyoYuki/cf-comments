@@ -177,9 +177,18 @@ export async function readJsonBody<T>(
     );
   }
 
+  let parsed: unknown;
   try {
-    return JSON.parse(text) as T;
+    parsed = JSON.parse(text);
   } catch {
     throw new AppError(400, "INVALID_INPUT", "Malformed JSON request body.");
   }
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    throw new AppError(
+      400,
+      "INVALID_INPUT",
+      "Request body must be a JSON object.",
+    );
+  }
+  return parsed as T;
 }

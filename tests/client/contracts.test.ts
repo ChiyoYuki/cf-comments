@@ -250,10 +250,7 @@ test("remembered commenter identity is sanitized, bounded and removable", () => 
   assert.equal(parseIdentity("not json"), null);
   assert.equal(parseIdentity('{"name":42}'), null);
   assert.equal(parseIdentity("x".repeat(5000)), null);
-  assert.equal(
-    parseIdentity('{"name":"' + "n".repeat(500) + '"}')?.name.length,
-    80,
-  );
+  assert.equal(parseIdentity(`{"name":"${"n".repeat(500)}"}`)?.name.length, 80);
   saveIdentity({ name: "", email: "", url: "" }, storage);
   assert.equal(loadIdentity(storage), null);
   assert.equal(data.size, 0);

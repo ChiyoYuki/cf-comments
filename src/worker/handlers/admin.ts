@@ -33,6 +33,7 @@ import type { RuntimeConfig, WorkerEnv } from "../env.ts";
 import { toAdminComment } from "../tree.ts";
 import {
   parseCommentSyntax,
+  parseIntParam,
   prepareReplyNotificationIfEligible,
   resolveCanonicalPath,
 } from "./public.ts";
@@ -66,17 +67,13 @@ export async function handleAdminListComments(
     );
   }
 
-  const limitRaw = url.searchParams.get("limit");
-  let limit = 30;
-  if (limitRaw !== null && limitRaw !== "") {
-    if (!/^\d+$/.test(limitRaw)) {
-      throw new AppError(400, "VALIDATION_ERROR", "Invalid limit.");
-    }
-    limit = Number.parseInt(limitRaw, 10);
-    if (limit < 1 || limit > 100) {
-      throw new AppError(400, "VALIDATION_ERROR", "limit must be 1..100.");
-    }
-  }
+  const limit = parseIntParam(
+    url.searchParams.get("limit"),
+    30,
+    1,
+    100,
+    "limit",
+  );
 
   const cursorRaw = url.searchParams.get("cursor");
   const cursor = cursorRaw ? decodeCursor(cursorRaw) : null;
@@ -253,19 +250,28 @@ export async function handleAdminCreateComment(
     ctx.waitUntil(drainEmailOutbox(env).catch(() => undefined));
   }
 
-  const created = await env.DB.prepare("SELECT * FROM comments WHERE id = ?")
-    .bind(id)
-    .first<CommentRow>();
-  if (!created) {
-    throw new AppError(
-      500,
-      "INTERNAL_ERROR",
-      "Failed to read created comment.",
-    );
-  }
-
   return jsonResponse(
-    { comment: toAdminComment(created) },
+    {
+      comment: {
+        id,
+        path: canonicalPath,
+        parent_id: parentId,
+        root_id: rootId,
+        status: "approved",
+        author_name: authorName,
+        author_email: adminEmail,
+        author_url: authorUrl,
+        avatar_hue: avatarHue,
+        is_admin: true,
+        notify_on_reply: false,
+        syntax,
+        content_markdown: contentMarkdown,
+        content_html: contentHtml,
+        import_source: null,
+        created_at: now,
+        updated_at: now,
+      },
+    },
     { status: 201, headers: NO_STORE_HEADERS },
   );
 }
@@ -281,8 +287,6 @@ export async function handleAdminUpdateComment(
 
   const body = await readJsonBody<AdminUpdateCommentRequest>(request);
   if (
-    typeof body !== "object" ||
-    body === null ||
     typeof body.status !== "string" ||
     !VALID_COMMENT_STATUSES.has(body.status)
   ) {
@@ -338,6 +342,8 @@ export async function handleAdminUpdateComment(
 
   const now = new Date().toISOString();
 
+  let updatedRow: CommentRow;
+
   if (body.status === "deleted") {
     await env.DB.prepare(
       `UPDATE comments
@@ -355,6 +361,19 @@ export async function handleAdminUpdateComment(
     )
       .bind(now, id)
       .run();
+    updatedRow = {
+      ...existing,
+      status: "deleted",
+      author_name: null,
+      author_email: null,
+      author_url: null,
+      avatar_hash: null,
+      is_admin: 0,
+      notify_on_reply: 0,
+      content_markdown: null,
+      content_html: null,
+      updated_at: now,
+    };
   } else {
     const statements: D1PreparedStatement[] = [
       env.DB.prepare(
@@ -396,17 +415,15 @@ export async function handleAdminUpdateComment(
     if (statements.length > 1) {
       ctx.waitUntil(drainEmailOutbox(env).catch(() => undefined));
     }
-  }
-
-  const updated = await env.DB.prepare("SELECT * FROM comments WHERE id = ?")
-    .bind(id)
-    .first<CommentRow>();
-  if (!updated) {
-    throw new AppError(404, "COMMENT_NOT_FOUND", "Comment not found.");
+    updatedRow = {
+      ...existing,
+      status: body.status,
+      updated_at: now,
+    };
   }
 
   return jsonResponse(
-    { comment: toAdminComment(updated) },
+    { comment: toAdminComment(updatedRow) },
     { headers: NO_STORE_HEADERS },
   );
 }
@@ -457,12 +474,7 @@ export async function handleAdminBackfillAvatars(
     2 * 1024 * 1024,
   );
 
-  if (
-    typeof body !== "object" ||
-    body === null ||
-    !Array.isArray(body.items) ||
-    body.items.length > 5000
-  ) {
+  if (!Array.isArray(body.items) || body.items.length > 5000) {
     throw new AppError(
       400,
       "VALIDATION_ERROR",

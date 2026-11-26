@@ -43,7 +43,6 @@ function isAfterCursor(
 export interface VisibilityIndex {
   byId: Map<string, CommentRow>;
   childrenByParent: Map<string | null, CommentRow[]>;
-  blockedByPending: Set<string>;
   visibleApproved: Set<string>;
   visiblePlaceholder: Set<string>;
   isVisible: (id: string) => boolean;
@@ -73,19 +72,13 @@ export function buildVisibilityIndex(rows: CommentRow[]): VisibilityIndex {
     }
   }
 
-  const blockedByPending = new Set<string>();
   const visibleApproved = new Set<string>();
   const visiblePlaceholder = new Set<string>();
 
   function dfs(node: CommentRow, parentBlocked: boolean): boolean {
     const blocked = parentBlocked || node.status === "pending";
-    if (blocked) {
-      blockedByPending.add(node.id);
-    }
-
     let hasApprovedDescendant = false;
-    const children = childrenByParent.get(node.id) ?? [];
-    for (const child of children) {
+    for (const child of childrenByParent.get(node.id) ?? []) {
       if (dfs(child, blocked)) {
         hasApprovedDescendant = true;
       }
@@ -108,9 +101,7 @@ export function buildVisibilityIndex(rows: CommentRow[]): VisibilityIndex {
     return false;
   }
 
-  // Walk all roots (and any detached nodes if present)
-  const roots = childrenByParent.get(null) ?? [];
-  for (const root of roots) {
+  for (const root of childrenByParent.get(null) ?? []) {
     dfs(root, false);
   }
   for (const row of rows) {
@@ -122,7 +113,6 @@ export function buildVisibilityIndex(rows: CommentRow[]): VisibilityIndex {
   return {
     byId,
     childrenByParent,
-    blockedByPending,
     visibleApproved,
     visiblePlaceholder,
     isVisible: (id: string) =>
@@ -249,10 +239,9 @@ export function buildCommentThreadPage(params: {
   );
   visibleRoots.sort(params.sort === "asc" ? compareAsc : compareDesc);
 
-  const filteredRoots = params.cursor
-    ? visibleRoots.filter((r) =>
-        isAfterCursor(r, params.cursor as CursorPayload, params.sort),
-      )
+  const { cursor } = params;
+  const filteredRoots = cursor
+    ? visibleRoots.filter((r) => isAfterCursor(r, cursor, params.sort))
     : visibleRoots;
 
   const hasMoreRoots = filteredRoots.length > params.limit;
@@ -319,10 +308,9 @@ export function buildReplyPage(params: {
   }
 
   const descendants = collectVisibleDescendants(rootRow.id, index);
-  const filtered = params.cursor
-    ? descendants.filter((d) =>
-        isAfterCursor(d, params.cursor as CursorPayload, "asc"),
-      )
+  const { cursor } = params;
+  const filtered = cursor
+    ? descendants.filter((d) => isAfterCursor(d, cursor, "asc"))
     : descendants;
 
   const hasMore = filtered.length > params.limit;

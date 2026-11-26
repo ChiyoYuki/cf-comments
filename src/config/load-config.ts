@@ -1,6 +1,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type {
+  AdminEmailProviderKind,
+  ModerationMode,
+  ReplyEmailProviderKind,
+} from "../shared/types.ts";
 import {
   parseAdminEmailProvider,
   parseMaxContentLength,
@@ -9,8 +14,8 @@ import {
 } from "../worker/env.ts";
 
 export interface ProjectEmailConfig {
-  adminProvider: "cf_email_routing" | "resend" | "http" | "none";
-  replyProvider: "resend" | "http" | "none";
+  adminProvider: AdminEmailProviderKind;
+  replyProvider: ReplyEmailProviderKind;
   from: string;
   adminNotifyEmail: string;
   httpEndpoint: string;
@@ -27,7 +32,7 @@ export interface ProjectConfig {
   d1DatabaseId: string;
   d1StagingDatabaseName: string;
   d1StagingDatabaseId: string;
-  moderationMode: "pre" | "post";
+  moderationMode: ModerationMode;
   maxContentLength: number;
   gravatarEnabled: boolean;
   misskeyInstanceUrl: string;

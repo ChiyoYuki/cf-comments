@@ -1,3 +1,4 @@
+import { isSafeHttpUrl } from "../markdown/sanitize-schema.ts";
 import {
   normalizeEmail,
   normalizeHttpUrl,
@@ -77,18 +78,12 @@ function convertWalineEmojiTags(text: string): {
     if (src.startsWith("//")) {
       src = `https:${src}`;
     }
-    try {
-      const parsed = new URL(src);
-      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-        return tag;
-      }
-      const altMatch = tag.match(/\balt=["']([^"']*)["']/i);
-      const alt = (altMatch?.[1] ?? "emoji").replace(/[[\]]/g, "");
-      convertedCount++;
-      return `![${alt}](${parsed.toString()})`;
-    } catch {
-      return tag;
-    }
+    const safeUrl = isSafeHttpUrl(src);
+    if (!safeUrl) return tag;
+    const altMatch = tag.match(/\balt=["']([^"']*)["']/i);
+    const alt = (altMatch?.[1] ?? "emoji").replace(/[[\]]/g, "");
+    convertedCount++;
+    return `![${alt}](${safeUrl})`;
   });
   return { markdown, convertedCount };
 }
@@ -145,7 +140,6 @@ export function convertWalineToCanonical(
   }
 
   // First pass: index paths and filter skipped paths
-  const keptRecords: WalineCommentRecord[] = [];
   const keptById = new Map<
     string,
     { record: WalineCommentRecord; path: string }
@@ -166,7 +160,6 @@ export function convertWalineToCanonical(
       skippedByPath++;
       continue;
     }
-    keptRecords.push(rec);
     keptById.set(rec.objectId, { record: rec, path: normalized });
   }
 
@@ -177,9 +170,8 @@ export function convertWalineToCanonical(
   let ipUaWarned = false;
   const convertedComments: ExportComment[] = [];
 
-  for (const rec of keptRecords) {
-    const entry = keptById.get(rec.objectId);
-    if (!entry) continue;
+  for (const entry of keptById.values()) {
+    const rec = entry.record;
 
     if ((rec.ip || rec.ua) && !ipUaWarned) {
       warnings.push(

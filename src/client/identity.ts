@@ -10,19 +10,22 @@ function text(value: unknown, max: number): string {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
+function normalizeIdentity(record: Record<string, unknown>): Identity | null {
+  const identity = {
+    name: text(record.name, 80),
+    email: text(record.email, 254),
+    url: text(record.url, 512),
+  };
+  return identity.name || identity.email || identity.url ? identity : null;
+}
+
 /** Parses a remembered identity, ignoring anything malformed or oversized. */
 export function parseIdentity(raw: string | null): Identity | null {
   if (!raw || raw.length > 4096) return null;
   try {
     const value: unknown = JSON.parse(raw);
     if (!value || typeof value !== "object") return null;
-    const record = value as Record<string, unknown>;
-    const identity = {
-      name: text(record.name, 80),
-      email: text(record.email, 254),
-      url: text(record.url, 512),
-    };
-    return identity.name || identity.email || identity.url ? identity : null;
+    return normalizeIdentity(value as Record<string, unknown>);
   } catch {
     return null;
   }
@@ -41,7 +44,7 @@ export function loadIdentity(storage?: Storage): Identity | null {
 export function saveIdentity(identity: Identity | null, storage?: Storage) {
   try {
     const target = storage ?? localStorage;
-    const clean = identity && parseIdentity(JSON.stringify(identity));
+    const clean = identity && normalizeIdentity(identity);
     if (clean) target.setItem(identityStorageKey, JSON.stringify(clean));
     else target.removeItem(identityStorageKey);
   } catch {

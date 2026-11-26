@@ -18,10 +18,9 @@ import {
 } from "./content.ts";
 import { field, textInput } from "./editor.ts";
 import { createEmojiResolver } from "./emoji.ts";
-import { type IconName, icon } from "./icons.ts";
+import { type IconName, icon, syntaxIcon } from "./icons.ts";
 import { loadIdentity, saveIdentity } from "./identity.ts";
 import { labelsFor } from "./labels.ts";
-import { syntaxIcon } from "./syntax-icons.ts";
 import { arrangeReplies, hasMoreReplies, mergeById } from "./threads.ts";
 import { loadTurnstile } from "./turnstile.ts";
 
@@ -73,6 +72,12 @@ function setBusy(control: HTMLButtonElement, busy: boolean): void {
 }
 
 type Tone = "info" | "success" | "error";
+
+const toneIcon: Record<Tone, IconName> = {
+  info: "schedule",
+  success: "check",
+  error: "error",
+};
 
 class Widget {
   readonly controller = new AbortController();
@@ -278,9 +283,7 @@ class Widget {
     });
     this.snackbar.dataset.tone = tone;
     this.snackbar.replaceChildren(
-      icon(
-        tone === "error" ? "error" : tone === "success" ? "check" : "schedule",
-      ),
+      icon(toneIcon[tone]),
       element("span", "cc-snackbar-text", message),
       close,
     );
@@ -298,9 +301,7 @@ class Widget {
       return;
     }
     this.notice.replaceChildren(
-      icon(
-        tone === "error" ? "error" : tone === "success" ? "check" : "schedule",
-      ),
+      icon(toneIcon[tone]),
       element("span", "", message),
     );
   }
@@ -418,10 +419,7 @@ class Widget {
     }
     const name = row.author_name || this.text.anonymous;
     const avatar = renderAvatar(name, row, this.signal);
-    if (row.is_admin) {
-      avatar.classList.add("cc-avatar-owner");
-      card.classList.add("cc-comment-owner");
-    }
+    if (row.is_admin) avatar.classList.add("cc-avatar-owner");
     const author = element("div", "cc-author");
     const website = httpUrl(row.author_url);
     if (website) {
@@ -523,12 +521,12 @@ class Widget {
         arrive(this.form);
       }
       this.form.classList.add("cc-form-inline");
-    } else if (this.header.nextElementSibling !== this.form) {
-      this.header.after(this.form);
-      this.form.classList.remove("cc-form-inline");
-      arrive(this.form);
     } else {
       this.form.classList.remove("cc-form-inline");
+      if (this.header.nextElementSibling !== this.form) {
+        this.header.after(this.form);
+        arrive(this.form);
+      }
     }
   }
 
@@ -754,14 +752,14 @@ class Widget {
     };
     this.signal.addEventListener("abort", cancelPreview, { once: true });
     const renderPreview = async (signal: AbortSignal) => {
+      const value = this.input.value;
+      if (!value.trim()) {
+        previewBox.textContent = this.text.previewEmpty;
+        return;
+      }
       try {
         const { renderCommentContent } = await loadPreview();
         if (signal.aborted) return;
-        const value = this.input.value;
-        if (!value.trim()) {
-          previewBox.textContent = this.text.previewEmpty;
-          return;
-        }
         const html = renderCommentContent(value, selectedSyntax, {
           misskeyInstanceUrl: config.misskey_instance_url,
         });

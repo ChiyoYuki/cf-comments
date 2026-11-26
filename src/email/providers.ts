@@ -1,12 +1,10 @@
+import { bytesToBase64 } from "../shared/id.ts";
 import type { EmailMessageInput } from "./types.ts";
 
+const encoder = new TextEncoder();
+
 function toBase64Utf8(str: string): string {
-  const bytes = new TextEncoder().encode(str);
-  let binary = "";
-  for (const b of bytes) {
-    binary += String.fromCharCode(b);
-  }
-  return btoa(binary);
+  return bytesToBase64(encoder.encode(str));
 }
 
 function encodeMimeHeader(value: string): string {
@@ -34,9 +32,7 @@ export function buildMimeMessage(input: EmailMessageInput): string {
   const boundary = `cc_${crypto.randomUUID().replace(/-/g, "")}`;
   const fromClean = input.from.replace(/[\r\n]+/g, "").trim();
   const toClean = input.to.replace(/[\r\n]+/g, "").trim();
-  const domain = fromClean.includes("@")
-    ? (fromClean.split("@")[1] ?? "localhost")
-    : "localhost";
+  const domain = fromClean.split("@")[1] || "localhost";
   const messageId = `<${crypto.randomUUID()}@${domain}>`;
   const date = new Date().toUTCString();
 

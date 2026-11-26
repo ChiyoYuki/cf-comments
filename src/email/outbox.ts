@@ -59,9 +59,7 @@ export function prepareEnqueueOutbox(
     );
 }
 
-function renderOutboxRow(
-  row: EmailOutboxRow,
-): EmailMessageInput & { from: string } {
+function renderOutboxRow(row: EmailOutboxRow, from: string): EmailMessageInput {
   const parsed = JSON.parse(row.payload_json) as unknown;
   let rendered: { subject: string; text: string; html: string };
 
@@ -74,7 +72,7 @@ function renderOutboxRow(
   }
 
   return {
-    from: "",
+    from,
     to: row.recipient_email,
     subject: rendered.subject,
     text: rendered.text,
@@ -190,8 +188,7 @@ export async function drainEmailOutbox(
       continue;
     }
 
-    const msg = renderOutboxRow(row);
-    msg.from = cfg.emailFrom;
+    const msg = renderOutboxRow(row, cfg.emailFrom);
 
     try {
       if (provider === "cf_email_routing") {

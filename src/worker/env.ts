@@ -98,10 +98,8 @@ export function parseRuntimeConfig(env: WorkerEnv): RuntimeConfig {
   const moderationMode = parseModerationMode(env.MODERATION_MODE);
   const maxContentLength = parseMaxContentLength(env.MAX_CONTENT_LENGTH);
 
-  const misskeyRaw = env.MISSKEY_INSTANCE_URL?.trim();
-  const misskeyInstanceUrl = misskeyRaw
-    ? (isSafeHttpUrl(misskeyRaw)?.replace(/\/$/, "") ?? null)
-    : null;
+  const misskeyInstanceUrl =
+    isSafeHttpUrl(env.MISSKEY_INSTANCE_URL)?.replace(/\/$/, "") ?? null;
 
   const adminEmailProvider = parseAdminEmailProvider(env.ADMIN_EMAIL_PROVIDER);
   const replyEmailProvider = parseReplyEmailProvider(env.REPLY_EMAIL_PROVIDER);

@@ -1,6 +1,5 @@
 const english = {
   title: "Comments",
-  empty: "No comments yet.",
   anonymous: "Anonymous",
   owner: "Site owner",
   loading: "Loading comments…",
@@ -41,7 +40,6 @@ const english = {
   emailNeeded: "Enter an email address to receive replies.",
   blocked: "Image not loaded",
   reveal: "Reveal hidden text",
-  conceal: "Hide spoiler text",
   verify: "Complete the verification before posting.",
   verifyError: "Verification did not load. Try again.",
   staleParent: "This comment is no longer available for replies.",
@@ -55,7 +53,6 @@ const english = {
 
 const chinese: typeof english = {
   title: "评论",
-  empty: "还没有评论。",
   anonymous: "匿名",
   owner: "站长",
   loading: "正在加载评论…",
@@ -95,7 +92,6 @@ const chinese: typeof english = {
   emailNeeded: "请填写用于接收回复通知的邮箱。",
   blocked: "未加载图片",
   reveal: "显示隐藏文字",
-  conceal: "隐藏剧透文字",
   verify: "请先完成验证。",
   verifyError: "未能加载验证，请重试。",
   staleParent: "这条评论已不能回复。",
@@ -109,7 +105,6 @@ const chinese: typeof english = {
 
 const japanese: typeof english = {
   title: "コメント",
-  empty: "まだコメントはありません。",
   anonymous: "匿名",
   owner: "サイト管理者",
   loading: "コメントを読み込み中…",
@@ -150,7 +145,6 @@ const japanese: typeof english = {
   emailNeeded: "返信通知を受け取るにはメールアドレスを入力してください。",
   blocked: "画像は読み込まれていません",
   reveal: "隠れたテキストを表示",
-  conceal: "ネタバレを隠す",
   verify: "投稿前に確認を完了してください。",
   verifyError: "確認を読み込めませんでした。もう一度お試しください。",
   staleParent: "このコメントには返信できなくなりました。",
