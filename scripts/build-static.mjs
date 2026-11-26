@@ -1,18 +1,39 @@
 import { copyFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+import { icons as materialIcons } from "@iconify-json/ic";
 import { icons as simpleIcons } from "@iconify-json/simple-icons";
 import { build } from "esbuild";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const output = new URL("../dist/static/", import.meta.url);
 
-function simpleIconPath(name) {
-  const path = simpleIcons.icons[name]?.body.match(
+function iconPath(collection, name) {
+  const path = collection.icons[name]?.body.match(
     /^<path fill="currentColor" d="([^"]+)"\s*\/>$/,
   )?.[1];
-  if (!path) throw new Error(`Unexpected Simple Icons SVG: ${name}`);
+  if (!path) throw new Error(`Unexpected icon SVG: ${name}`);
   return path;
 }
+
+// Google Material Icons (Apache-2.0) from @iconify-json/ic, keyed by the
+// names used in src/client/icons.ts.
+const materialIconNames = {
+  reply: "baseline-reply",
+  send: "baseline-send",
+  close: "baseline-close",
+  visibility: "baseline-visibility",
+  forum: "baseline-forum",
+  expand: "baseline-expand-more",
+  person: "baseline-person",
+  mail: "baseline-mail",
+  link: "baseline-link",
+  verified: "baseline-verified",
+  check: "baseline-check",
+  error: "baseline-error",
+  schedule: "baseline-info",
+  refresh: "baseline-refresh",
+  arrow: "baseline-subdirectory-arrow-right",
+};
 
 await build({
   absWorkingDir: root,
@@ -27,9 +48,17 @@ await build({
   platform: "browser",
   define: {
     SIMPLE_SYNTAX_ICONS: JSON.stringify({
-      gfm: simpleIconPath("github"),
-      mfm: simpleIconPath("misskey"),
+      gfm: iconPath(simpleIcons, "github"),
+      mfm: iconPath(simpleIcons, "misskey"),
     }),
+    MATERIAL_ICON_PATHS: JSON.stringify(
+      Object.fromEntries(
+        Object.entries(materialIconNames).map(([key, name]) => [
+          key,
+          iconPath(materialIcons, name),
+        ]),
+      ),
+    ),
   },
   target: ["chrome131", "firefox133", "safari18.4"],
   minify: true,
