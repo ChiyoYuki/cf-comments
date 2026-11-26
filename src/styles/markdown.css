@@ -117,19 +117,6 @@
   position: absolute;
   inset: 0;
 }
-.cc-spoiler[data-revealed="true"] > .cc-spoiler-toggle {
-  inline-size: 1.5em;
-  block-size: 1.5em;
-  vertical-align: middle;
-}
-.cc-spoiler[data-revealed="true"] > .cc-spoiler-toggle::before {
-  content: "";
-  inline-size: 0.4em;
-  block-size: 0.4em;
-  border: solid currentColor;
-  border-width: 1.5px 0 0 1.5px;
-  transform: translateY(0.1em) rotate(45deg);
-}
 .mfm-center {
   text-align: center;
 }

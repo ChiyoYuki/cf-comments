@@ -98,6 +98,7 @@ export function renderContent(
       spoiler.dataset.revealed = String(visible);
       content.inert = !visible;
       reveal.setAttribute("aria-expanded", String(visible));
+      reveal.hidden = visible;
       reveal.setAttribute(
         "aria-label",
         visible ? labelsFor(options.locale ?? "en").conceal : options.reveal,

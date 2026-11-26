@@ -10,6 +10,7 @@ import {
   parseIdentity,
   saveIdentity,
 } from "../../src/client/identity.ts";
+import { labelsFor } from "../../src/client/labels.ts";
 import { renderCommentContent as renderPreview } from "../../src/client/preview.ts";
 import {
   arrangeReplies,
@@ -256,4 +257,13 @@ test("remembered commenter identity is sanitized, bounded and removable", () => 
   saveIdentity({ name: "", email: "", url: "" }, storage);
   assert.equal(loadIdentity(storage), null);
   assert.equal(data.size, 0);
+});
+
+test("widget labels cover Chinese, Japanese and English with a stable fallback", () => {
+  assert.equal(labelsFor("zh-CN").title, "评论");
+  assert.equal(labelsFor("ja").title, "コメント");
+  assert.equal(labelsFor("ja-JP").post, "コメントを投稿");
+  assert.equal(labelsFor("en-US").title, "Comments");
+  assert.equal(labelsFor("fr").title, "Comments");
+  assert.deepEqual(Object.keys(labelsFor("ja")), Object.keys(labelsFor("en")));
 });

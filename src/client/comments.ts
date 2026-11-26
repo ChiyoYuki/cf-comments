@@ -8,7 +8,7 @@ import type {
   ReplyPage,
 } from "../shared/types.ts";
 import { type Api, ApiError, createApi, errorMessage, httpUrl } from "./api.ts";
-import { avatarInitial, renderAvatar } from "./avatar.ts";
+import { renderAvatar } from "./avatar.ts";
 import {
   button,
   element,
@@ -651,40 +651,17 @@ class Widget {
       "remember",
     );
     remember.checked = true;
-    const options = element("details", "cc-options");
-    options.open = !remembered?.name;
-    const summary = element("summary");
-    const badge = element("span", "cc-identity-avatar");
-    badge.setAttribute("aria-hidden", "true");
-    const summaryText = element("span", "cc-identity-text");
-    const summaryHint = element(
-      "span",
-      "cc-identity-hint",
-      config.reply_notify_enabled ? this.text.notifyOptions : this.text.options,
-    );
-    const summaryLabel = element("span", "cc-identity-label");
-    summaryLabel.append(summaryText, summaryHint);
-    summary.append(badge, summaryLabel, icon("expand", "cc-icon cc-expand"));
-    const updateIdentity = () => {
-      const value = name.value.trim();
-      badge.replaceChildren();
-      if (value) badge.textContent = avatarInitial(value);
-      else badge.append(icon("person"));
-      summaryText.textContent = value
-        ? this.text.identity.replace("{name}", value)
-        : this.text.identityAnonymous;
-    };
-    name.addEventListener("input", updateIdentity);
-    updateIdentity();
-    const optionFields = element("div", "cc-option-fields");
-    optionFields.append(fields, consent, rememberRow);
-    options.append(summary, optionFields);
-    options.addEventListener(
-      "invalid",
-      () => {
-        options.open = true;
-      },
-      true,
+    const options = element("div", "cc-options");
+    const optionsTitle = config.reply_notify_enabled
+      ? this.text.notifyOptions
+      : this.text.options;
+    options.setAttribute("role", "group");
+    options.setAttribute("aria-label", optionsTitle);
+    options.append(
+      element("p", "cc-options-title", optionsTitle),
+      fields,
+      consent,
+      rememberRow,
     );
 
     // Syntax: a connected button group of icon toggles.
@@ -707,7 +684,7 @@ class Widget {
     preview.append(icon("visibility"));
     preview.title = this.text.preview;
     preview.setAttribute("aria-label", this.text.preview);
-    preview.setAttribute("aria-pressed", "false");
+    preview.setAttribute("aria-pressed", "true");
     preview.setAttribute("aria-controls", "cc-live-preview");
     const mac = /Mac|iPhone|iPad/.test(navigator.userAgent);
     const shortcut = mac
@@ -768,7 +745,7 @@ class Widget {
 
     const previewBox = element("div", "cc-md cc-preview");
     previewBox.id = "cc-live-preview";
-    previewBox.hidden = true;
+    previewBox.textContent = this.text.previewEmpty;
     previewBox.setAttribute("role", "region");
     previewBox.setAttribute("aria-label", this.text.preview);
     let previewTimer: ReturnType<typeof setTimeout> | undefined;
@@ -842,6 +819,7 @@ class Widget {
     this.setParent(null);
     updateRemaining();
     this.form.hidden = false;
+    schedulePreview(0);
     this.form.addEventListener("submit", async (event) => {
       event.preventDefault();
       if (post.disabled) return;
@@ -852,7 +830,6 @@ class Widget {
       }
       if (notify.checked && !mail.value.trim()) {
         this.setNotice(this.text.emailNeeded, "error");
-        options.open = true;
         mail.focus();
         return;
       }

@@ -186,6 +186,8 @@ const page = `<!doctype html>
   body { margin: 0; background: light-dark(oklch(0.95 0.01 var(--hue)), oklch(0.16 0.014 var(--hue))); color: light-dark(#222, #eee); }
   main { max-inline-size: var(--width, 48rem); margin: 2rem auto; padding: 1.5rem; border-radius: 1rem; background: light-dark(#fff, oklch(0.23 0.015 var(--hue))); }
   cf-comments { --cc-accent: light-dark(oklch(0.55 0.14 var(--hue)), oklch(0.75 0.14 var(--hue))); --cc-on-accent: light-dark(#fff, oklch(0.2 0.05 var(--hue))); --cc-page: light-dark(#fff, oklch(0.23 0.015 var(--hue))); --cc-card: light-dark(oklch(0.975 0.006 var(--hue)), oklch(0.27 0.016 var(--hue))); --cc-surface: light-dark(oklch(0.955 0.01 var(--hue)), oklch(0.29 0.018 var(--hue))); }
+  .controls select { padding: 0.375rem 0.625rem; border: 1px solid light-dark(#bbb, #555); border-radius: 0.5rem; background: light-dark(#fff, #2a2a2e); color: inherit; font: inherit; }
+  .controls input[type="range"] { vertical-align: middle; accent-color: oklch(0.6 0.14 var(--hue)); }
   form.controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; max-inline-size: 48rem; margin: 1rem auto 0; padding: 0 1.5rem; font-size: 0.875rem; }
 </style>
 </head>
@@ -194,7 +196,7 @@ const page = `<!doctype html>
   <label>主题 <select id="theme"><option value="">跟随系统</option><option>light</option><option>dark</option></select></label>
   <label>色相 <input id="hue" type="range" min="0" max="360" value="250"></label>
   <label>宽度 <input id="width" type="range" min="18" max="60" value="48"></label>
-  <label>语言 <select id="lang"><option>zh-CN</option><option>en</option></select></label>
+  <label>语言 <select id="lang"><option>zh-CN</option><option>en</option><option>ja</option></select></label>
   <label>页面 <select id="path"><option>/demo/</option><option>/empty/</option><option>/error/</option></select></label>
 </form>
 <main><cf-comments id="widget" api-base="http://localhost:${port}" path="/demo/"></cf-comments></main>

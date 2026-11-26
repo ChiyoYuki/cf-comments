@@ -50,4 +50,4 @@ pnpm run build
 
 ## 预览组件
 
-运行 `pnpm run build:static && pnpm run preview:widget`，即可在 `http://localhost:4173/` 查看组件：使用内存中的模拟接口，并可切换主题、色相、宽度与语言。组件遵循 Material 3 Expressive；除 `--cc-accent`、`--cc-page`、`--cc-card`、`--cc-surface` 外，宿主还可设置 `--cc-font`。
+运行 `pnpm run build:static && pnpm run preview:widget`，即可在 `http://localhost:4173/` 查看组件：使用内存中的模拟接口，并可切换主题、色相、宽度与语言。组件遵循 Material 3 Expressive，并支持英文、简体中文与日文；除 `--cc-accent`、`--cc-page`、`--cc-card`、`--cc-surface` 外，宿主还可设置 `--cc-font`。

@@ -205,23 +205,15 @@
 /* Connected button group for syntax modes */
 .cc-syntax-buttons {
   display: flex;
-  gap: 2px;
+  gap: 0.25rem;
 }
 .cc-widget .cc-syntax-button {
-  --cc-button-shape: var(--md-sys-shape-corner-small);
+  --cc-button-shape: var(--md-sys-shape-corner-medium);
   min-inline-size: var(--cc-control-height);
   min-block-size: var(--cc-control-height);
   padding: 0.5rem;
-  background: var(--md-sys-color-surface-container-highest);
+  background: transparent;
   color: var(--md-sys-color-on-surface-variant);
-}
-.cc-widget .cc-syntax-button:first-child {
-  border-start-start-radius: var(--md-sys-shape-corner-full);
-  border-end-start-radius: var(--md-sys-shape-corner-full);
-}
-.cc-widget .cc-syntax-button:last-child {
-  border-start-end-radius: var(--md-sys-shape-corner-full);
-  border-end-end-radius: var(--md-sys-shape-corner-full);
 }
 .cc-widget .cc-syntax-button[aria-pressed="true"] {
   border-radius: var(--md-sys-shape-corner-full);
@@ -313,87 +305,25 @@
 
 /* Identity details */
 .cc-options {
-  min-inline-size: 0;
-}
-.cc-options > summary {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-block-size: 3rem;
-  padding: 0.375rem 0.75rem 0.375rem 0.375rem;
-  border-radius: var(--md-sys-shape-corner-full);
-  color: var(--md-sys-color-on-surface);
-  cursor: pointer;
-  list-style: none;
-  position: relative;
-  transition: border-radius var(--cc-spatial);
-}
-.cc-options > summary::-webkit-details-marker {
-  display: none;
-}
-.cc-options > summary::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--cc-effects);
-}
-.cc-options > summary:hover::after {
-  opacity: var(--md-sys-state-hover);
-}
-.cc-options > summary:active {
-  border-radius: var(--md-sys-shape-corner-medium);
-}
-.cc-identity-avatar {
   display: grid;
-  place-items: center;
-  inline-size: 2.25rem;
-  block-size: 2.25rem;
-  flex: none;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  font-weight: 700;
-  font-size: 0.9375rem;
-}
-.cc-identity-label {
-  display: grid;
+  gap: 0.5rem;
   min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }
-.cc-identity-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
+.cc-options-title {
+  padding-inline-start: 0.25rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.8125rem;
   font-weight: 600;
+  letter-spacing: 0.02em;
 }
-.cc-identity-hint {
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.75rem;
-  line-height: 1rem;
-}
-.cc-options .cc-expand {
-  margin-inline-start: auto;
-  color: var(--md-sys-color-on-surface-variant);
-  transition: rotate var(--cc-spatial);
-}
-.cc-options[open] .cc-expand {
-  rotate: 180deg;
-}
-.cc-option-fields {
-  display: grid;
-  gap: 0.25rem;
-  padding: 0.5rem 0.25rem 0;
-}
-.cc-option-fields .cc-fields {
+.cc-options .cc-fields {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
   gap: 0.75rem;
-  margin-block-end: 0.25rem;
 }
-.cc-option-fields .cc-field {
+.cc-options .cc-field {
   gap: 0.25rem;
   font-size: 0.75rem;
   font-weight: 500;

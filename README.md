@@ -20,7 +20,7 @@ Use Node.js 24, pnpm (see `package.json`), and Cloudflare `cf` CLI 0.15.0. Follo
 <cf-comments api-base="https://comments.example.com" path="/about/" lang="en"></cf-comments>
 ```
 
-Add the embedding site's exact origin to `allowedOrigins`. Use a stable, site-relative `path` with a trailing slash to identify the discussion. In an SPA, load the module once outside the replaceable container. Set `reply-limit="0"` to defer loading replies. The widget supports English and Simplified Chinese and exposes theme tokens such as `--cc-accent`, `--cc-surface`, and `--cc-page` on the host.
+Add the embedding site's exact origin to `allowedOrigins`. Use a stable, site-relative `path` with a trailing slash to identify the discussion. In an SPA, load the module once outside the replaceable container. Set `reply-limit="0"` to defer loading replies. The widget supports English, Simplified Chinese and Japanese and exposes theme tokens such as `--cc-accent`, `--cc-surface`, and `--cc-page` on the host.
 
 ## Moderation and privacy
 
