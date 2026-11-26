@@ -3,7 +3,7 @@
 
 :host {
   display: block;
-  color-scheme: var(--cc-color-scheme, light dark);
+  color-scheme: var(--cc-color-scheme, inherit);
   container-type: inline-size;
 }
 
@@ -312,16 +312,23 @@
   padding: 0;
   border: 0;
 }
-.cc-options-title {
-  padding-inline-start: 0.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
 .cc-options .cc-fields {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
+}
+@container (min-width: 40rem) {
+  .cc-options .cc-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.cc-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+.cc-toggles > .cc-check {
+  flex: 1 1 18rem;
+  min-inline-size: 0;
 }
 .cc-options .cc-field {
   gap: 0.25rem;

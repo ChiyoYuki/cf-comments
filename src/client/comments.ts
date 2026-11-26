@@ -651,18 +651,15 @@ class Widget {
       "remember",
     );
     remember.checked = true;
+    const toggles = element("div", "cc-toggles");
+    toggles.append(consent, rememberRow);
     const options = element("div", "cc-options");
     const optionsTitle = config.reply_notify_enabled
       ? this.text.notifyOptions
       : this.text.options;
     options.setAttribute("role", "group");
     options.setAttribute("aria-label", optionsTitle);
-    options.append(
-      element("p", "cc-options-title", optionsTitle),
-      fields,
-      consent,
-      rememberRow,
-    );
+    options.append(fields, toggles);
 
     // Syntax: a connected button group of icon toggles.
     let selectedSyntax = config.markdown.default_syntax;
